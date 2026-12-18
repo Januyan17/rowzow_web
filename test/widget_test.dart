@@ -7,6 +7,7 @@ import 'package:rowzow_web/models/ps5_station.dart';
 import 'package:rowzow_web/models/resource_layout.dart';
 import 'package:rowzow_web/models/service_type.dart';
 import 'package:rowzow_web/models/tv_active_session.dart';
+import 'package:rowzow_web/models/tv_upcoming_booking.dart';
 import 'package:rowzow_web/pages/tv_board_page.dart';
 import 'package:rowzow_web/state/tv_board_controller.dart';
 import 'package:rowzow_web/theme/app_colors.dart';
@@ -27,6 +28,12 @@ class _FakeTvRepository implements TvRepository {
 
   @override
   Future<List<TvActiveSession>> fetchActiveSessions() async => sessions;
+
+  @override
+  Future<List<TvUpcomingBooking>> fetchUpcomingBookings() async => const [];
+
+  @override
+  Future<List<TvUpcomingBooking>> fetchWebsiteBookings() async => const [];
 
   @override
   Future<ResourceLayout> fetchResourceLayout() async => layout;

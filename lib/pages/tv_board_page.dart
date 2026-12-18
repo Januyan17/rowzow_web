@@ -16,6 +16,7 @@ import '../widgets/second_ticker.dart';
 import '../widgets/squad_battle.dart';
 import '../widgets/station_tile.dart';
 import '../widgets/terms_footer.dart';
+import '../widgets/upcoming_bookings_schedule.dart';
 import '../widgets/upcoming_game_countdown.dart';
 
 class TvBoardPage extends StatefulWidget {
@@ -175,16 +176,50 @@ class _TvBoardPageState extends State<TvBoardPage> {
         ),
       );
     }
-    return _pullToRefresh(
-      SecondTicker(
-        builder: (context, now) => _StationBoard(
-          controller: _controller,
-          now: now,
-          showArena: arenaInList,
-        ),
-      ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Big screens (wall TVs, wide desktops) get the booking schedule as
+        // a sidebar beside the stations, so it is on screen without anyone
+        // having to scroll. Narrower screens show it inline under the
+        // stations instead.
+        final sidebar =
+            _controller.bookingsAvailable &&
+            constraints.maxWidth >= _scheduleSidebarMinWidth;
+        final board = _pullToRefresh(
+          SecondTicker(
+            builder: (context, now) => _StationBoard(
+              controller: _controller,
+              now: now,
+              showArena: arenaInList,
+              showSchedule: !sidebar,
+            ),
+          ),
+        );
+        if (!sidebar) return board;
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(child: board),
+            const SizedBox(width: 22),
+            SizedBox(
+              width: constraints.maxWidth >= 1800 ? 420 : 380,
+              child: SecondTicker(
+                builder: (context, now) => UpcomingBookingsSchedule(
+                  bookings: _controller.upcomingBookings,
+                  layout: _controller.layout,
+                  now: now,
+                  sidebar: true,
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
+
+  /// Body width from which the booking schedule moves into a sidebar.
+  static const _scheduleSidebarMinWidth = 1400.0;
 
   /// The board for the whole-page scroll mode: the same states as
   /// [_buildBody], laid out inline instead of filling a fixed area.
@@ -267,6 +302,7 @@ class _StationBoard extends StatelessWidget {
     required this.now,
     required this.showArena,
     this.scrollable = true,
+    this.showSchedule = true,
   });
 
   final TvBoardController controller;
@@ -277,6 +313,10 @@ class _StationBoard extends StatelessWidget {
 
   /// False when the whole page already scrolls (phones, short screens).
   final bool scrollable;
+
+  /// Show the upcoming-bookings schedule inline under the stations. False
+  /// when the page renders it as a sidebar instead.
+  final bool showSchedule;
 
   @override
   Widget build(BuildContext context) {
@@ -361,6 +401,14 @@ class _StationBoard extends StatelessWidget {
               ),
               const SizedBox(height: 10),
               grid(otherTiles),
+            ],
+            if (showSchedule && controller.bookingsAvailable) ...[
+              SizedBox(height: spacing + 4),
+              UpcomingBookingsSchedule(
+                bookings: controller.upcomingBookings,
+                layout: layout,
+                now: now,
+              ),
             ],
             if (showArena) ...[
               SizedBox(height: spacing),

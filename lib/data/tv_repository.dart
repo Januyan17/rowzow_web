@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/resource_layout.dart';
 import '../models/tv_active_session.dart';
+import '../models/tv_upcoming_booking.dart';
 
 /// Reads the TV board's data from Supabase.
 ///
@@ -20,6 +21,13 @@ import '../models/tv_active_session.dart';
 /// Never reintroduce a table query here, never fetch a field the RPCs do
 /// not return, and never use the service_role key — this page ships its
 /// key to every browser that opens it.
+///
+/// Website bookings are the one source that is not an RPC: they come from
+/// the `tv-website-bookings` Edge Function, which holds the rowzow.com admin
+/// API key as a server-side secret and returns the same name-free, allow-listed
+/// fields as `tv_upcoming_bookings()`. That key can edit and delete
+/// bookings, so never call the website API from here or put the key in this
+/// app's config.
 class TvRepository {
   TvRepository(this._client);
 
@@ -34,6 +42,43 @@ class TvRepository {
         .map((row) => TvActiveSession.fromJson(row.cast<String, dynamic>()))
         .toList();
   }
+
+  /// Open bookings for the next 7 days, soonest first. Read-only; the RPC
+  /// returns no customer name, contact or payment data.
+  Future<List<TvUpcomingBooking>> fetchUpcomingBookings() async {
+    final rows = await _client.rpc('tv_upcoming_bookings') as List?;
+    return (rows ?? const [])
+        .whereType<Map>()
+        .map((row) => TvUpcomingBooking.fromJson(row.cast<String, dynamic>()))
+        .toList();
+  }
+
+  /// Confirmed rowzow.com bookings that are NOT already in
+  /// [fetchUpcomingBookings] (the staff app copies a website booking into
+  /// `public.bookings` when it confirms it), through the
+  /// `tv-website-bookings` Edge Function.
+  /// Throws on a non-2xx response or after [_websiteTimeout].
+  Future<List<TvUpcomingBooking>> fetchWebsiteBookings() async {
+    final response = await _client.functions
+        .invoke(_websiteFunction, method: HttpMethod.get)
+        .timeout(_websiteTimeout);
+    final data = response.data;
+    if (data is! List) {
+      throw const FormatException('tv-website-bookings: expected a list');
+    }
+    return data
+        .whereType<Map>()
+        .map(
+          (row) => TvUpcomingBooking.fromJson(
+            row.cast<String, dynamic>(),
+            fromWebsite: true,
+          ),
+        )
+        .toList();
+  }
+
+  static const _websiteFunction = 'tv-website-bookings';
+  static const _websiteTimeout = Duration(seconds: 15);
 
   /// The venue's station layout and capacity.
   ///

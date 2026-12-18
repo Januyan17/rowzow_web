@@ -5,6 +5,7 @@ import 'package:rowzow_web/data/tv_repository.dart';
 import 'package:rowzow_web/models/resource_layout.dart';
 import 'package:rowzow_web/models/service_type.dart';
 import 'package:rowzow_web/models/tv_active_session.dart';
+import 'package:rowzow_web/models/tv_upcoming_booking.dart';
 import 'package:rowzow_web/state/tv_board_controller.dart';
 
 /// Returns a different batch of sessions on each call, so a test can tell
@@ -22,6 +23,12 @@ class _SequenceRepository implements TvRepository {
     calls++;
     return batch;
   }
+
+  @override
+  Future<List<TvUpcomingBooking>> fetchUpcomingBookings() async => const [];
+
+  @override
+  Future<List<TvUpcomingBooking>> fetchWebsiteBookings() async => const [];
 
   @override
   Future<ResourceLayout> fetchResourceLayout() async => const ResourceLayout(

@@ -132,9 +132,10 @@ as $$
     -- Never a name: see the header.
     null::text
   from lines x
-  -- A booking whose start passed up to 30 minutes ago is still shown as
-  -- "due now" (the customer may be running late and it is not yet converted).
-  where x.starts_at >= now() - interval '30 minutes'
+  -- A booking whose start passed up to 15 minutes ago is still shown as
+  -- "due now" (the customer may be running late). Converted bookings are
+  -- already gone: only status 'confirmed' is read above.
+  where x.starts_at >= now() - interval '15 minutes'
     and x.starts_at <  now() + interval '7 days'
     and x.service_type in ('ps5', 'vr', 'simulator', 'theatre')
   order by x.starts_at

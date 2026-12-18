@@ -31,9 +31,9 @@ class UpcomingBookingsSchedule extends StatefulWidget {
   final DateTime now;
   final bool sidebar;
 
-  /// How long after its start a booking with no planned end is still shown
-  /// (as "due now") before it drops off the schedule.
-  static const dueGrace = Duration(minutes: 30);
+  /// How long after its start a booking is still shown (as "due now") before
+  /// it drops off the schedule.
+  static const dueGrace = TvUpcomingBooking.dueGrace;
 
   @override
   State<UpcomingBookingsSchedule> createState() =>
@@ -49,11 +49,7 @@ class _UpcomingBookingsScheduleState extends State<UpcomingBookingsSchedule> {
 
   /// Bookings still relevant at [now]: not yet started, or due right now.
   List<TvUpcomingBooking> _visible(DateTime now) {
-    final list = widget.bookings.where((b) {
-      final end =
-          b.endsAt ?? b.startsAt.add(UpcomingBookingsSchedule.dueGrace);
-      return end.isAfter(now);
-    }).toList()..sort((a, b) => a.startsAt.compareTo(b.startsAt));
+    final list = widget.bookings.where((b) => b.isVisibleAt(now)).toList()..sort((a, b) => a.startsAt.compareTo(b.startsAt));
     return list;
   }
 

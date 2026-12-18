@@ -114,6 +114,25 @@ void main() {
       expect(b.confirmed, isFalse);
       expect(b.customerName, isNull);
     });
+
+    test('drops off 15 minutes after its start, even with a long plan', () {
+      final start = DateTime(2026, 12, 20, 18);
+      final b = TvUpcomingBooking.fromJson({
+        'service_type': 'ps5',
+        'starts_at': start.toUtc().toIso8601String(),
+        'planned_duration_minutes': 120,
+        'status': 'confirmed',
+      });
+      final before = start.subtract(const Duration(minutes: 1));
+      final at14 = start.add(const Duration(minutes: 14));
+      final at15 = start.add(const Duration(minutes: 15));
+      expect(b.isVisibleAt(before), isTrue);
+      expect(b.isDueAt(before), isFalse);
+      expect(b.isVisibleAt(at14), isTrue);
+      expect(b.isDueAt(at14), isTrue);
+      expect(b.isVisibleAt(at15), isFalse);
+      expect(b.isDueAt(at15), isFalse);
+    });
   });
 
   test('formatters', () {

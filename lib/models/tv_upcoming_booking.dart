@@ -49,13 +49,20 @@ class TvUpcomingBooking {
     return startsAt.add(Duration(minutes: minutes));
   }
 
-  /// True from the booked start until its planned end (or 30 minutes past the
-  /// start when there is no planned end) — the customer is due right now.
+  /// How long after its start a booking stays on the schedule (as "due now").
+  /// After that it drops off, whatever its planned length: by then the
+  /// customer has either checked in (and shows as a live session) or not.
+  static const dueGrace = Duration(minutes: 15);
+
+  /// True from the booked start until [dueGrace] past it — the customer is
+  /// due right now.
   bool isDueAt(DateTime now) {
     if (now.isBefore(startsAt)) return false;
-    final end = endsAt ?? startsAt.add(const Duration(minutes: 30));
-    return now.isBefore(end);
+    return now.isBefore(startsAt.add(dueGrace));
   }
+
+  /// Whether the booking still belongs on the schedule at [now].
+  bool isVisibleAt(DateTime now) => now.isBefore(startsAt.add(dueGrace));
 
   factory TvUpcomingBooking.fromJson(
     Map<String, dynamic> json, {

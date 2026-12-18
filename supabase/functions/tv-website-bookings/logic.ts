@@ -33,7 +33,7 @@ export interface Candidate {
 export const COLOMBO_OFFSET_MINUTES = 330;
 
 /** Same window as tv_upcoming_bookings(). */
-export const WINDOW_PAST_MS = 30 * 60 * 1000;
+export const WINDOW_PAST_MS = 15 * 60 * 1000;
 export const WINDOW_FUTURE_MS = 7 * 24 * 60 * 60 * 1000;
 
 const MINUTE_MS = 60 * 1000;
